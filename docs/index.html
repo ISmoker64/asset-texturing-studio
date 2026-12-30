@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Local AI tools for texturing and editing 3D assets on Windows.">
+  <title>Asset Texturing Studio</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      font: 16px/1.6 "Segoe UI", system-ui, sans-serif;
+      background: #101318;
+      color: #e8ebf0;
+      accent-color: #9c8cff;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; }
+    a { color: #b6aaff; }
+    a:hover { color: #d3cbff; }
+    header, main, footer { width: min(940px, calc(100% - 36px)); margin-inline: auto; }
+    header { display: flex; justify-content: space-between; align-items: center; gap: 20px; padding: 22px 0; }
+    .brand { color: inherit; font-weight: 700; text-decoration: none; }
+    .language { display: flex; gap: 8px; }
+    button, .download {
+      border: 1px solid #444955;
+      border-radius: 8px;
+      background: #1b2028;
+      color: inherit;
+      font: inherit;
+      padding: 8px 13px;
+      cursor: pointer;
+    }
+    button[aria-pressed="true"], .download { background: #8d7af5; color: #101018; border-color: #8d7af5; font-weight: 700; }
+    .hero { padding: clamp(42px, 9vw, 88px) 0 42px; }
+    .eyebrow { color: #b6aaff; font-size: .82rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
+    h1 { max-width: 760px; margin: 12px 0; font-size: clamp(2.4rem, 7vw, 4.7rem); line-height: 1.05; letter-spacing: -.04em; }
+    .lead { max-width: 680px; color: #b7bdc8; font-size: 1.2rem; }
+    .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; margin-top: 26px; }
+    .download { display: inline-block; padding: 12px 18px; text-decoration: none; }
+    .download:hover { color: #101018; background: #b6aaff; }
+    .note { color: #aab1bc; font-size: .9rem; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 14px; margin: 30px 0 52px; }
+    .card, .panel { border: 1px solid #303641; border-radius: 12px; background: #171b22; padding: 20px; }
+    h2 { margin: 0 0 12px; font-size: 1.5rem; }
+    h3 { margin: 0 0 7px; font-size: 1.05rem; }
+    .card p, .panel p { margin: 0; color: #b7bdc8; }
+    .panel { margin: 16px 0; }
+    .panel ul, .panel ol { margin: 10px 0 0; padding-left: 22px; }
+    .panel li + li { margin-top: 7px; }
+    .warning { border-left: 3px solid #e8b86a; }
+    footer { border-top: 1px solid #303641; padding: 20px 0 38px; color: #979eaa; font-size: .9rem; }
+    [hidden] { display: none !important; }
+    @media (max-width: 520px) { header { align-items: flex-start; flex-direction: column; } }
+  </style>
+</head>
+<body>
+  <header>
+    <a class="brand" href="./">Asset Texturing Studio</a>
+    <nav class="language" aria-label="Language">
+      <button type="button" data-language="en" aria-pressed="true">English</button>
+      <button type="button" data-language="ru" aria-pressed="false">Русский</button>
+    </nav>
+  </header>
+
+  <main>
+    <section class="hero" lang="en" data-content="en">
+      <div class="eyebrow">Local AI tools for 3D assets</div>
+      <h1>Make a model ready for its next step.</h1>
+      <p class="lead">Generate PBR textures from image references, create references from a model, and retouch texture atlases — on your Windows PC.</p>
+      <div class="actions">
+        <a class="download" href="https://github.com/ISmoker64/asset-texturing-studio/releases/latest/download/Asset-Texturing-Studio-Setup.exe">Download Setup.exe</a>
+        <a href="https://github.com/ISmoker64/asset-texturing-studio">View on GitHub</a>
+      </div>
+      <p class="note">Windows x64 · NVIDIA GPU · Models run locally</p>
+    </section>
+
+    <section class="hero" lang="ru" data-content="ru" hidden>
+      <div class="eyebrow">Локальные AI-инструменты для 3D-ассетов</div>
+      <h1>Подготовьте модель к следующему этапу.</h1>
+      <p class="lead">Создавайте PBR-текстуры по изображениям, генерируйте референсы из модели и ретушируйте атласы — на своём ПК с Windows.</p>
+      <div class="actions">
+        <a class="download" href="https://github.com/ISmoker64/asset-texturing-studio/releases/latest/download/Asset-Texturing-Studio-Setup.exe">Скачать Setup.exe</a>
+        <a href="https://github.com/ISmoker64/asset-texturing-studio">Проект на GitHub</a>
+      </div>
+      <p class="note">Windows x64 · видеокарта NVIDIA · модели запускаются локально</p>
+    </section>
+
+    <section class="grid" lang="en" data-content="en" aria-label="Features">
+      <article class="card"><h3>Texture generation</h3><p>Turn a mesh and image references into a textured GLB with PBR maps.</p></article>
+      <article class="card"><h3>Reference generation</h3><p>Create a visual reference from a model to guide the texturing workflow.</p></article>
+      <article class="card"><h3>Local retouch</h3><p>Edit the base-color atlas while previewing the result on the 3D model.</p></article>
+    </section>
+    <section class="grid" lang="ru" data-content="ru" aria-label="Возможности" hidden>
+      <article class="card"><h3>Генерация текстур</h3><p>Создавайте текстурированный GLB с PBR-картами по модели и референсам.</p></article>
+      <article class="card"><h3>Генерация референса</h3><p>Создавайте визуальный референс из модели для дальнейшего текстурирования.</p></article>
+      <article class="card"><h3>Локальная ретушь</h3><p>Редактируйте атлас Base Color и сразу смотрите результат на модели.</p></article>
+    </section>
+
+    <section class="panel" lang="en" data-content="en">
+      <h2>Getting started</h2>
+      <ol>
+        <li>Install a compatible ComfyUI environment and its <strong>ComfyUI-GGUF</strong> custom node separately. See the <a href="https://docs.comfy.org/installation/comfyui_portable_windows">official Windows guide</a>.</li>
+        <li>Run Setup.exe. It installs the app; ComfyUI, Python, and model weights are not bundled.</li>
+        <li>In <strong>Settings → ComfyUI Runtime</strong>, select the ComfyUI folder and the <code>python.exe</code> from that same environment. Python 3.12 is the tested baseline; the bundled Draco decoder requires it for Draco-compressed inputs. For ComfyUI Portable, Python is usually in the neighboring <code>python_embeded</code> folder.</li>
+        <li>Restart the app. Choose a model folder if needed; model weights download only when their feature is used.</li>
+      </ol>
+    </section>
+    <section class="panel" lang="ru" data-content="ru" hidden>
+      <h2>Начало работы</h2>
+      <ol>
+        <li>Отдельно установите совместимую ComfyUI и custom node <strong>ComfyUI-GGUF</strong>. См. <a href="https://docs.comfy.org/installation/comfyui_portable_windows">официальную инструкцию для Windows</a>.</li>
+        <li>Запустите Setup.exe. Он устанавливает приложение; ComfyUI, Python и веса моделей в него не входят.</li>
+        <li>В <strong>Settings → ComfyUI Runtime</strong> выберите папку ComfyUI и <code>python.exe</code> из той же среды. Проверенная базовая версия Python — 3.12; встроенный декодер требует её для Draco-сжатых моделей. В ComfyUI Portable Python обычно лежит в соседней папке <code>python_embeded</code>.</li>
+        <li>Перезапустите приложение. При необходимости выберите папку моделей; веса загружаются только при использовании соответствующей функции.</li>
+      </ol>
+    </section>
+
+    <section class="panel warning" lang="en" data-content="en">
+      <h2>License note</h2>
+      <p>Original app code is under <a href="https://github.com/ISmoker64/asset-texturing-studio/blob/main/LICENSE">PolyForm Noncommercial 1.0.0</a>; third-party components keep their own terms. Model files have separate publisher terms and are not included. FLUX.2 Klein is under a non-commercial license; review the <a href="https://huggingface.co/Comfy-Org/UltraTex">model terms</a> before use.</p>
+    </section>
+    <section class="panel warning" lang="ru" data-content="ru" hidden>
+      <h2>Обратите внимание на лицензии</h2>
+      <p>Исходный код приложения распространяется по <a href="https://github.com/ISmoker64/asset-texturing-studio/blob/main/LICENSE">PolyForm Noncommercial 1.0.0</a>; у сторонних компонентов свои лицензии. У моделей отдельные условия, сами веса не входят в Setup. FLUX.2 Klein имеет ограничения non-commercial — перед использованием проверьте <a href="https://huggingface.co/Comfy-Org/UltraTex">условия модели</a>.</p>
+    </section>
+  </main>
+
+  <footer>
+    <span lang="en" data-content="en">Asset Texturing Studio · Runs locally with your ComfyUI environment.</span>
+    <span lang="ru" data-content="ru" hidden>Asset Texturing Studio · Локальная работа через вашу среду ComfyUI.</span>
+  </footer>
+  <script>
+    document.querySelectorAll('[data-language]').forEach((button) => {
+      button.addEventListener('click', () => {
+        const language = button.dataset.language;
+        document.documentElement.lang = language;
+        document.querySelectorAll('[data-content]').forEach((section) => {
+          section.hidden = section.dataset.content !== language;
+        });
+        document.querySelectorAll('[data-language]').forEach((item) => {
+          item.setAttribute('aria-pressed', String(item === button));
+        });
+      });
+    });
+  </script>
+</body>
+</html>

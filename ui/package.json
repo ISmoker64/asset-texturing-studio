@@ -1,0 +1,73 @@
+{
+  "name": "asset-texturing-studio",
+  "version": "1.0.0",
+  "productName": "Asset Texturing Studio",
+  "author": "ISmoker64",
+  "description": "AI tools for 3D assets: texture generation, reference generation, and retouching.",
+  "main": "main.js",
+  "private": true,
+  "scripts": {
+    "build": "node build.js",
+    "watch": "node build.js --watch",
+    "start": "npm run build && electron .",
+    "dist:web": "npm run build && electron-builder --win nsis-web --x64 --publish never"
+  },
+  "dependencies": {
+    "three": "^0.187.0"
+  },
+  "devDependencies": {
+    "electron-builder": "^26.18.0",
+    "electron": "^34.1.1",
+    "esbuild": "^0.28.2"
+  },
+  "build": {
+    "appId": "com.ismoker64.assettexturingstudio",
+    "productName": "Asset Texturing Studio",
+    "directories": {
+      "output": "../release"
+    },
+    "files": [
+      "**/*",
+      "!node_modules/.cache/**/*"
+    ],
+    "extraResources": [
+      {
+        "from": "../engine",
+        "to": "engine",
+        "filter": [
+          "**/*",
+          "!**/__pycache__/**",
+          "!**/*.pyc"
+        ]
+      },
+      {
+        "from": "../LICENSE",
+        "to": "LICENSE"
+      },
+      {
+        "from": "../THIRD_PARTY_NOTICES.md",
+        "to": "THIRD_PARTY_NOTICES.md"
+      }
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis-web",
+          "arch": ["x64"]
+        }
+      ]
+    },
+    "nsisWeb": {
+      "artifactName": "Asset-Texturing-Studio-Setup.${ext}",
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "perMachine": false
+    },
+    "publish": {
+      "provider": "github",
+      "owner": "ISmoker64",
+      "repo": "asset-texturing-studio",
+      "releaseType": "release"
+    }
+  }
+}

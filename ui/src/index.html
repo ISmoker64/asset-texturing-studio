@@ -1,0 +1,676 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src 'self' blob: data:; worker-src 'self' blob:; connect-src 'self' blob: data:">
+  <title>Asset Texturing Studio</title>
+  <link rel="stylesheet" href="src/styles.css">
+</head>
+<body>
+  <div id="app">
+    <header id="toolbar">
+      <div class="brand">Asset Texturing Studio</div>
+
+      <button id="btn-open" class="btn primary" type="button" title="Open a 3D model (.glb, .gltf, .obj, .fbx)">Open Model…</button>
+
+      <div class="dd">
+        <button id="btn-recent" class="btn" type="button">Recent</button>
+        <div id="recent-menu" class="menu hidden"></div>
+      </div>
+
+      <button id="btn-settings" class="btn" type="button" title="Application settings">Settings</button>
+      <button id="btn-fit" class="btn" type="button" title="Fit model to view (F)">Fit</button>
+
+      <div class="dd">
+        <button id="btn-views" class="btn" type="button">Views</button>
+        <div id="views-menu" class="menu hidden">
+          <button class="menu-item" type="button" data-view="front">Front</button>
+          <button class="menu-item" type="button" data-view="top">Top</button>
+          <button class="menu-item" type="button" data-view="right">Right</button>
+          <button class="menu-item" type="button" data-view="left">Left</button>
+          <button class="menu-item" type="button" data-view="bottom">Bottom</button>
+          <button class="menu-item" type="button" data-view="back">Back</button>
+          <button class="menu-item" type="button" data-view="iso">Isometric</button>
+        </div>
+      </div>
+
+      <div class="dd">
+        <button id="btn-rotate" class="btn" type="button" title="Rotate the model in 90° steps around its center">Rotate 90°</button>
+        <div id="rotate-menu" class="menu hidden">
+          <button class="menu-item" type="button" data-rotate="y+90" title="Rotate the model 90° right around the vertical axis">↻ Rotate 90° right (vertical)</button>
+          <button class="menu-item" type="button" data-rotate="y-90" title="Rotate the model 90° left around the vertical axis">↺ Rotate 90° left (vertical)</button>
+          <button class="menu-item" type="button" data-rotate="x+90" title="Rotate the model 90° around the X axis">Around X: +90°</button>
+          <button class="menu-item" type="button" data-rotate="x-90" title="Rotate the model 90° around the X axis">Around X: −90°</button>
+          <button class="menu-item" type="button" data-rotate="z+90" title="Rotate the model 90° around the Z axis (front view)">Around Z: +90°</button>
+          <button class="menu-item" type="button" data-rotate="z-90" title="Rotate the model 90° around the Z axis (front view)">Around Z: −90°</button>
+          <button class="menu-item subtle" type="button" data-rotate="reset">Reset model rotation</button>
+        </div>
+      </div>
+
+      <div class="spacer"></div>
+      <div id="memory-stats" class="memory-stats" aria-label="System memory usage">
+        <span id="gpu-memory-stat" title="NVIDIA GPU memory usage">VRAM <b id="gpu-memory-value">—</b></span>
+        <span id="ram-memory-stat" title="System memory usage">RAM <b id="ram-memory-value">—</b></span>
+      </div>
+      <div id="file-label" class="file-label" title=""></div>
+      <button id="btn-panel" class="btn active" type="button" title="Show/hide panel (Tab)">Panel</button>
+    </header>
+
+    <main id="stage" class="bg-dark">
+      <canvas id="canvas"></canvas>
+
+      <div id="rt-brush-settings" class="rt-brush-settings hidden" role="group" aria-label="Brush settings">
+        <label class="rt-top-setting">
+          <span>Size</span>
+          <input type="range" id="rng-rt-brush" min="8" max="240" step="4" value="64">
+          <b id="val-rt-brush">64 px</b>
+        </label>
+        <label class="rt-top-setting">
+          <span>Softness</span>
+          <input type="range" id="rng-rt-soft" min="0" max="90" step="5" value="55">
+          <b id="val-rt-soft">Soft</b>
+        </label>
+      </div>
+
+      <div id="retouch-tools" class="retouch-tools hidden" role="toolbar" aria-label="Retouch tools">
+        <button id="btn-rt-brush" class="viewport-tool active" type="button" aria-label="Brush" aria-pressed="true" title="Brush — paint the mask">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 15 10-10 5 5L9 20H4z"/><path d="m12 7 5 5M4 20h15"/></svg>
+        </button>
+        <button id="btn-rt-erase" class="viewport-tool" type="button" aria-label="Mask eraser" aria-pressed="false" title="Mask eraser — remove mask under the cursor">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 14 9-9a2 2 0 0 1 3 0l4 4a2 2 0 0 1 0 3l-7 7H8z"/><path d="m9 9 7 7M4 20h16"/></svg>
+        </button>
+        <button id="btn-rt-layer-erase" class="viewport-tool" type="button" aria-label="Layer eraser" aria-pressed="false" disabled title="Layer eraser — erase pixels from the selected layer">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 13 8-8a2 2 0 0 1 3 0l5 5a2 2 0 0 1 0 3l-6 6H8z"/><path d="m8 9 7 7M4 20h9M16 20h4"/></svg>
+        </button>
+        <button id="btn-rt-navigate" class="viewport-tool" type="button" aria-label="Inspect model" aria-pressed="false" title="Inspect model — rotate with left-drag; the brush is disabled">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14-5L4 8"/><path d="M4 4v4h4M4 13a8 8 0 0 0 14 5l2-2"/><path d="M20 20v-4h-4"/></svg>
+        </button>
+      </div>
+
+      <div id="hud">
+        <span id="hud-fps"></span>
+        <span id="hud-dist"></span>
+        <span id="hud-tris"></span>
+        <span id="hud-nav"></span>
+      </div>
+
+      <div id="help">
+        <div class="help-key"><b>Alt + LMB</b><span>rotate</span></div>
+        <div class="help-key"><b>Shift + Alt + LMB</b><span>pan</span></div>
+        <div class="help-key"><b>Ctrl + Alt + LMB</b><span>zoom: up / down</span></div>
+        <div class="help-key"><b>Mouse wheel</b><span>zoom</span></div>
+        <div class="help-key"><b>PgUp / PgDn</b><span>models in this folder</span></div>
+        <div class="help-note">F/R — view · G/W/A/O — grid/wireframe/auto-rotate/ortho · Ctrl+Tab — panel tabs</div>
+      </div>
+
+      <div id="empty">
+        No model loaded.<br>
+        <span>Click “Open Model…” or drop a .glb, .gltf, .obj, or .fbx file into the window.</span>
+      </div>
+
+      <div id="drop" class="hidden" role="status" aria-live="polite">
+        <div id="drop-title">Drop the 3D model</div>
+        <div id="drop-sub">.glb, .gltf, .obj, or .fbx — the model opens immediately</div>
+      </div>
+      <div id="busy" class="hidden">Loading model…</div>
+
+      <!-- Quick display and PBR toggles in the viewport -->
+      <div id="view-toggles" class="view-toggles hidden" role="group" aria-label="Viewport display and PBR options">
+        <div class="view-toggle-section">
+          <label title="Normal map. Disable to hide normal-map surface detail">
+            <input type="checkbox" id="chk-show-normal" checked autocomplete="off">
+            <span>Normal</span>
+          </label>
+          <label title="Metallic / Roughness map. Disable to hide metallic and roughness maps">
+            <input type="checkbox" id="chk-show-mr" checked autocomplete="off">
+            <span>Metallic / Roughness</span>
+          </label>
+        </div>
+        <div class="view-toggle-divider" aria-hidden="true"></div>
+        <div class="view-toggle-section">
+          <span class="view-toggle-title">Display</span>
+          <label title="Show or hide the ground grid (G)">
+            <input type="checkbox" id="chk-grid" checked autocomplete="off">
+            <span>Grid</span><kbd>G</kbd>
+          </label>
+          <label title="Show mesh edges (W)">
+            <input type="checkbox" id="chk-wireframe" autocomplete="off">
+            <span>Wireframe</span><kbd>W</kbd>
+          </label>
+          <label title="Display base color without scene lighting">
+            <input type="checkbox" id="chk-unlit" autocomplete="off">
+            <span>Unlit</span>
+          </label>
+          <label title="Rotate the model automatically (A)">
+            <input type="checkbox" id="chk-autorotate" autocomplete="off">
+            <span>Auto-Rotate</span><kbd>A</kbd>
+          </label>
+          <label title="Use orthographic projection (O)">
+            <input type="checkbox" id="chk-ortho" autocomplete="off">
+            <span>Orthographic Camera</span><kbd>O</kbd>
+          </label>
+        </div>
+      </div>
+    </main>
+
+    <aside id="panel">
+      <div id="panel-resize" role="separator" aria-orientation="vertical" aria-label="Resize right panel"
+           aria-valuemin="280" aria-valuemax="720" aria-valuenow="330" tabindex="0"
+           title="Drag to resize panel"></div>
+      <div class="panel-tabs" role="tablist" aria-label="Panel sections">
+        <button class="panel-tab active" id="tab-texture" type="button" role="tab" aria-selected="true" aria-controls="pane-texture" data-tab="texture" title="Generate a texture from a reference (Ctrl+Tab to switch tabs)">
+          <span class="tab-icon" aria-hidden="true">
+            <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="12" height="12" rx="2.5"/><path d="M2.6 9.8l3.1-3.1 2.4 2.4 2-2 3.3 3.3"/><circle cx="10.7" cy="5.3" r="0.9" fill="currentColor" stroke="none"/></svg>
+          </span>
+          <span class="tab-label">Texture</span>
+        </button>
+        <button class="panel-tab" id="tab-refgen" type="button" role="tab" aria-selected="false" aria-controls="utx-refgen" data-tab="refgen" tabindex="-1" title="Create a reference image from the 3D model">
+          <span class="tab-icon" aria-hidden="true">
+            <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M2 5.6h2.2l1-1.7h5.6l1 1.7H14v6.9H2z"/><circle cx="8" cy="9" r="2.4"/></svg>
+          </span>
+          <span class="tab-label">Ref Gen</span>
+        </button>
+        <button class="panel-tab" id="tab-retouch" type="button" role="tab" aria-selected="false" aria-controls="pane-retouch" data-tab="retouch" tabindex="-1" title="Retouch the model texture locally with Qwen Image 2.1 Turbo">
+          <span class="tab-icon" aria-hidden="true">
+            <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M10.2 2.3l3.5 3.5-7.3 7.3-4.2.9.9-4.2z"/><path d="M8.7 3.8l3.5 3.5"/><path d="M2.2 13.8l1.7-1.7"/></svg>
+          </span>
+          <span class="tab-label">Retouch</span>
+        </button>
+        <button class="panel-tab" id="tab-model" type="button" role="tab" aria-selected="false" aria-controls="pane-model" data-tab="model" tabindex="-1" title="Model, display, and navigation">
+          <span class="tab-icon" aria-hidden="true">
+            <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 1.8l5.4 2.9v6.6L8 14.2 2.6 11.3V4.7z"/><path d="M2.8 4.9L8 7.8l5.2-2.9M8 7.8v6.2"/></svg>
+          </span>
+          <span class="tab-label">Model</span>
+        </button>
+      </div>
+
+      <div class="panel-panes">
+        <!-- Texture generation -->
+        <section class="panel-pane" id="pane-texture" role="tabpanel" aria-labelledby="tab-texture" data-pane="texture">
+          <h2>UltraTex: Texture from Reference</h2>
+
+          <div class="utx-row">
+            <span class="utx-label">Model</span>
+            <span id="utx-mesh" class="utx-value">Not selected — “Open Model…”</span>
+          </div>
+
+          <div class="utx-block">
+            <span class="utx-label">Reference (Front / Shared Guide)</span>
+            <div id="utx-ref-drop" class="utx-ref" title="Drop a reference image here (png, jpg, webp, bmp, tif)">
+              <div id="utx-ref-preview" class="utx-ref-preview">None</div>
+              <div class="utx-ref-side">
+                <button id="btn-ref" class="btn" type="button">Choose Image…</button>
+                <div id="utx-ref-name" class="utx-value">Not selected</div>
+              </div>
+            </div>
+          </div>
+
+          <details id="utx-multiview" class="utx-params utx-multiview">
+            <summary>Multiview References (optional)</summary>
+            <p class="pane-hint">Add pictures for specific angles. The Front reference above remains the shared guide; angle references constrain their matching Albedo view.</p>
+            <div class="utx-viewrefs">
+              <div class="utx-viewref">
+                <span>Back</span>
+                <div id="utx-viewref-drop-back" class="utx-ref utx-view-ref" title="Drop a Back view image here">
+                  <div id="utx-viewref-preview-back" class="utx-ref-preview">None</div>
+                  <div class="utx-ref-side">
+                    <button id="btn-viewref-back" class="btn" type="button">Choose Image…</button>
+                    <button id="btn-viewref-clear-back" class="btn" type="button" hidden>Clear</button>
+                    <div id="utx-viewref-name-back" class="utx-value">Not selected</div>
+                  </div>
+                </div>
+              </div>
+              <div class="utx-viewref">
+                <span>Character’s Left Side</span>
+                <div id="utx-viewref-drop-character_left_side" class="utx-ref utx-view-ref" title="Drop an image of the character's own left side here">
+                  <div id="utx-viewref-preview-character_left_side" class="utx-ref-preview">None</div>
+                  <div class="utx-ref-side">
+                    <button id="btn-viewref-character_left_side" class="btn" type="button">Choose Image…</button>
+                    <button id="btn-viewref-clear-character_left_side" class="btn" type="button" hidden>Clear</button>
+                    <div id="utx-viewref-name-character_left_side" class="utx-value">Not selected</div>
+                  </div>
+                </div>
+              </div>
+              <div class="utx-viewref">
+                <span>Character’s Right Side</span>
+                <div id="utx-viewref-drop-character_right_side" class="utx-ref utx-view-ref" title="Drop an image of the character's own right side here">
+                  <div id="utx-viewref-preview-character_right_side" class="utx-ref-preview">None</div>
+                  <div class="utx-ref-side">
+                    <button id="btn-viewref-character_right_side" class="btn" type="button">Choose Image…</button>
+                    <button id="btn-viewref-clear-character_right_side" class="btn" type="button" hidden>Clear</button>
+                    <div id="utx-viewref-name-character_right_side" class="utx-value">Not selected</div>
+                  </div>
+                </div>
+              </div>
+              <div class="utx-viewref">
+                <span>Top</span>
+                <div id="utx-viewref-drop-top" class="utx-ref utx-view-ref" title="Drop a Top view image here">
+                  <div id="utx-viewref-preview-top" class="utx-ref-preview">None</div>
+                  <div class="utx-ref-side">
+                    <button id="btn-viewref-top" class="btn" type="button">Choose Image…</button>
+                    <button id="btn-viewref-clear-top" class="btn" type="button" hidden>Clear</button>
+                    <div id="utx-viewref-name-top" class="utx-value">Not selected</div>
+                  </div>
+                </div>
+              </div>
+              <div class="utx-viewref">
+                <span>Bottom</span>
+                <div id="utx-viewref-drop-bottom" class="utx-ref utx-view-ref" title="Drop a Bottom view image here">
+                  <div id="utx-viewref-preview-bottom" class="utx-ref-preview">None</div>
+                  <div class="utx-ref-side">
+                    <button id="btn-viewref-bottom" class="btn" type="button">Choose Image…</button>
+                    <button id="btn-viewref-clear-bottom" class="btn" type="button" hidden>Clear</button>
+                    <div id="utx-viewref-name-bottom" class="utx-value">Not selected</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </details>
+
+          <button id="btn-goto-refgen" class="btn wide utx-goto-refgen" type="button" title="Open From Model to create an image from a view and prompt">No reference? Generate one from the model →</button>
+
+          <details class="utx-params">
+            <summary>Settings</summary>
+            <div class="grid3">
+              <label class="field">
+                <span>Seed</span>
+                <input type="number" id="utx-seed" min="0" step="1" value="0">
+              </label>
+              <label class="field">
+                <span>Steps</span>
+                <input type="number" id="utx-steps" min="1" max="20" step="1" value="4">
+              </label>
+              <label class="field" title="Resolution of generated projection views. This does not affect the final texture atlas. If the views exceed available VRAM, the engine may lower their resolution to 1024 px.">
+                <span>View Resolution</span>
+                <select id="utx-viewres">
+                  <option value="1024">1024</option>
+                  <option value="2048" selected>2048</option>
+                  <option value="4096">4096</option>
+                </select>
+              </label>
+            </div>
+            <label class="field" title="Resolution of the final baked Base Color and Metallic/Roughness textures">
+              <span>Texture Resolution</span>
+              <select id="utx-texsize">
+                <option value="1024">1024</option>
+                <option value="2048">2048</option>
+                <option value="4096" selected>4096</option>
+                <option value="8192">8192</option>
+              </select>
+            </label>
+            <label class="field" title="Repack UVs into a 4096 atlas or keep the UV coordinates from the source file">
+              <span>UV Layout</span>
+              <select id="utx-uvmode">
+                <option value="comfy_gpu" selected>Repack (comfy_gpu)</option>
+                <option value="keep_existing">Keep from file</option>
+              </select>
+            </label>
+            <label class="row"><input type="checkbox" id="utx-enhance" checked><span>Enhance views (RealESR)</span></label>
+            <label class="row" title="Generate a separate Roughness/Metallic pass (6 views, MR LoRA). Disable for a faster Base Color-only GLB."><input type="checkbox" id="utx-mr" checked><span>Generate Metallic / Roughness</span></label>
+            <label class="utx-prompt-field">
+              <span>Prompt (optional)</span>
+              <input type="text" id="utx-prompt" placeholder="old rusty steel, dirt, scratches, grime…" autocomplete="off" spellcheck="false">
+            </label>
+            <button id="btn-outdir" class="btn wide" type="button">Output Folder…</button>
+            <div id="utx-outdir" class="utx-value" title="">output</div>
+          </details>
+
+          <div class="btn-row pane-sticky-actions">
+            <button id="btn-run" class="btn primary" type="button">Generate Texture</button>
+            <button id="btn-cancel" class="btn" type="button" disabled>Cancel</button>
+          </div>
+
+          <div id="utx-progress">
+            <div class="utx-progress-head">
+              <span id="utx-stage">Starting engine…</span>
+              <span id="utx-percent"></span>
+            </div>
+            <div class="utx-bar"><div id="utx-bar-fill"></div></div>
+            <div id="utx-message" class="utx-message"></div>
+            <div id="utx-elapsed" class="utx-message"></div>
+          </div>
+
+          <div id="utx-previews" class="utx-previews"></div>
+          <div id="utx-result" class="utx-result hidden"></div>
+        </section>
+
+        <!-- Reference generation from model -->
+        <section class="panel-pane hidden" id="utx-refgen" role="tabpanel" aria-labelledby="tab-refgen" data-pane="refgen">
+          <h2>Create a Reference from the Model</h2>
+          <p class="pane-hint">Describe the image and choose a view. Send the result to the Texture tab to use it as a reference.</p>
+
+          <div class="grid2">
+            <label class="field" title="Z-Image uses a depth ControlNet; Qwen Image 2.1 Turbo uses the depth map as an image reference.">
+              <span>Generator</span>
+              <select id="utx-refgen-generator">
+                <option value="zimage" selected>Z-Image Turbo</option>
+                <option value="qwen">Qwen Image 2.1 Turbo</option>
+              </select>
+            </label>
+            <label class="field" title="View used to render the depth map. Matches the views used by texture generation.">
+              <span>View</span>
+              <select id="utx-refgen-view">
+                <option value="front" selected>Front</option>
+                <option value="left">Left</option>
+                <option value="back">Back</option>
+                <option value="right">Right</option>
+                <option value="top">Top</option>
+                <option value="bottom">Bottom</option>
+                <option value="custom">Custom Camera</option>
+              </select>
+            </label>
+            <label class="field" title="Generation seed. Each new variation increments it by 1.">
+              <span>Seed</span>
+              <input type="number" id="utx-refgen-seed" min="0" step="1" value="0">
+            </label>
+          </div>
+          <div class="utx-refgen-cam-row">
+            <label class="row" title="Show the virtual camera used to capture the depth map. Drag it with the left mouse button; use the wheel over it to zoom.">
+              <input type="checkbox" id="utx-refgen-cam-show" checked>
+              <span>Show Depth Camera</span>
+            </label>
+            <button id="btn-refgen-cam-front" class="btn" type="button" title="Reset the depth camera to the front view">Reset to Front</button>
+          </div>
+          <div id="utx-refgen-caminfo" class="utx-refgen-caminfo">Depth camera: front</div>
+          <label class="utx-prompt-field">
+            <span>Image Prompt</span>
+            <textarea id="utx-refgen-prompt" rows="4" maxlength="2000" placeholder="3d render of magic cube on the white background" spellcheck="false"></textarea>
+          </label>
+          <div class="btn-row pane-sticky-actions">
+            <button id="btn-refgen" class="btn primary" type="button">Generate Reference</button>
+            <button id="btn-refgen-cancel" class="btn" type="button" disabled>Cancel</button>
+          </div>
+          <div id="utx-refgen-progress" class="utx-refgen-progress hidden">
+            <div class="utx-bar"><div id="utx-refgen-bar-fill"></div></div>
+            <div id="utx-refgen-status" class="utx-message"></div>
+          </div>
+          <div class="utx-previews utx-refgen-thumbs">
+            <div id="utx-refgen-depth-card" class="utx-thumb utx-refgen-thumb" title="Depth Map">Depth Map</div>
+            <div id="utx-refgen-result-card" class="utx-thumb utx-refgen-thumb" title="Generated result">Result</div>
+          </div>
+          <div class="btn-row">
+            <button id="btn-refgen-use" class="btn" type="button" disabled>Use as Reference</button>
+            <button id="btn-refgen-again" class="btn" type="button" disabled>Generate Variation</button>
+          </div>
+        </section>
+
+        <!-- Local retouching of a finished model texture -->
+        <section class="panel-pane hidden" id="pane-retouch" role="tabpanel" aria-labelledby="tab-retouch" data-pane="retouch">
+          <h2>Local Retouch · Qwen Image 2.1 Turbo</h2>
+          <p class="pane-hint">Paint an area, describe the change, and generate a variation. Applying it adds a separate layer; model geometry is unchanged.</p>
+
+          <div id="rt-status" class="utx-message rt-status">No model selected</div>
+
+          <div class="rt-atlas-row">
+            <label class="field" title="Working Base Color atlas resolution. The current atlas is resampled at high quality. Increase the resolution before retouching to preserve more detail. The saved GLB uses the selected resolution, up to 8192×8192 if supported by your GPU.">
+              <span>Atlas Resolution</span>
+              <select id="rt-atlas-size">
+                <option value="1024">1024 × 1024</option>
+                <option value="2048">2048 × 2048</option>
+                <option value="4096">4096 × 4096</option>
+                <option value="8192">8192 × 8192</option>
+              </select>
+            </label>
+            <p class="pane-hint rt-atlas-hint">Changing resolution resets layers, mask, and undo history. The visible result is preserved.</p>
+          </div>
+
+          <div class="rt-tools">
+            <button id="btn-rt-clear" class="btn" type="button" title="Clear the entire mask">Clear Mask</button>
+          </div>
+          <p id="rt-paint-hint" class="pane-hint rt-paint-hint">Brush paints the mask. Choose Inspect Model to rotate with left-drag; the mouse wheel zooms. Retouch affects the visible side.</p>
+
+          <div class="rt-ref-block">
+            <span class="utx-label">Retouch Reference (optional)</span>
+            <div id="rt-ref-drop" class="utx-ref rt-ref" title="Drop a reference image here or click Choose Image (png, jpg, webp, bmp, tif)">
+              <div id="rt-ref-preview" class="utx-ref-preview">None</div>
+              <div class="utx-ref-side">
+                <button id="btn-rt-ref" class="btn" type="button">Choose Image…</button>
+                <div id="rt-ref-name" class="utx-value">Not selected</div>
+                <button id="btn-rt-ref-clear" class="btn rt-ref-clear hidden" type="button">Remove</button>
+              </div>
+            </div>
+            <p class="pane-hint rt-ref-hint">The image is sent to Qwen as <code>&lt;image2&gt;</code>, for example: “Add sticker look at reference &lt;image2&gt; to the crate”.</p>
+          </div>
+
+          <label class="utx-prompt-field">
+            <span>Describe the change</span>
+            <textarea id="rt-prompt" rows="3" maxlength="1500" placeholder="e.g. very detailed leather with fine stitching and scratches" spellcheck="false"></textarea>
+          </label>
+
+          <details class="utx-params">
+            <summary>Retouch Settings</summary>
+            <div class="grid3">
+              <label class="field" title="Generation seed. Each new variation increments it by 1.">
+                <span>Seed</span>
+                <input type="number" id="rt-seed" min="0" step="1" value="0">
+              </label>
+              <label class="field" title="Number of Qwen Image 2.1 Turbo sampling steps (default: 8)">
+                <span>Steps</span>
+                <input type="number" id="rt-steps" min="1" max="40" step="1" value="8">
+              </label>
+              <label class="field" title="Square crop sent to Qwen. Smaller is faster; larger captures more detail.">
+                <span>Crop Size</span>
+                <select id="rt-size">
+                  <option value="768">768 — Fast</option>
+                  <option value="1024" selected>1024 — Standard</option>
+                  <option value="1280">1280 — Detailed</option>
+                  <option value="1536">1536 — Maximum</option>
+                </select>
+              </label>
+            </div>
+            <div class="grid3 rt-depth-range">
+              <label class="row" title="Render and send depth as a third Qwen image reference">
+                <input type="checkbox" id="chk-rt-use-depth" checked autocomplete="off">
+                <span>Use Depth Map</span>
+              </label>
+              <label class="field" title="Near clipping span measured in model bounding radii from the current camera view">
+                <span>Depth Near <b id="val-rt-depth-near">1.00×</b></span>
+                <input type="range" id="rng-rt-depth-near" min="0.25" max="2" step="0.05" value="1">
+              </label>
+              <label class="field" title="Far clipping span measured in model bounding radii from the current camera view">
+                <span>Depth Far <b id="val-rt-depth-far">1.00×</b></span>
+                <input type="range" id="rng-rt-depth-far" min="0.25" max="3" step="0.05" value="1">
+              </label>
+              <button id="btn-rt-depth-auto" class="btn" type="button" title="Restore automatic depth range">Auto Depth</button>
+            </div>
+          </details>
+
+          <div id="rt-progress" class="utx-refgen-progress rt-progress hidden">
+            <div class="utx-progress-head">
+              <span id="rt-stage">…</span>
+              <span id="rt-percent"></span>
+            </div>
+            <div class="utx-bar"><div id="rt-bar-fill"></div></div>
+            <div id="rt-progress-msg" class="utx-message"></div>
+          </div>
+
+          <div class="utx-previews utx-refgen-thumbs rt-previews">
+            <div id="rt-crop-card" class="utx-thumb utx-refgen-thumb rt-thumb" title="Crop sent to Qwen">Crop</div>
+            <div id="rt-depth-card" class="utx-thumb utx-refgen-thumb rt-thumb" title="Depth map sent to Qwen as image 3">Depth</div>
+            <div id="rt-result-card" class="utx-thumb utx-refgen-thumb rt-thumb" title="Result projected onto the view">Result</div>
+          </div>
+
+          <div class="rt-layers-block">
+            <div class="rt-layers-head">
+              <span class="utx-label">Layers</span>
+              <span id="rt-layers-info" class="rt-layers-info">Base only</span>
+            </div>
+            <div id="rt-layers" class="rt-layers" role="listbox" aria-label="Retouch layers"></div>
+            <div class="rt-layer-tools">
+              <button id="btn-rt-layer-merge" class="btn" type="button" disabled title="Merge the selected layer with the layer below it.">Merge Down</button>
+              <button id="btn-rt-layer-delete" class="btn" type="button" disabled title="Delete the selected layer. The base layer cannot be deleted.">Delete Layer</button>
+            </div>
+            <label class="range rt-layer-opacity">
+              <span>Layer Opacity <b id="val-rt-layer-opacity">100%</b></span>
+              <input type="range" id="rng-rt-layer-opacity" min="5" max="100" step="5" value="100" disabled>
+            </label>
+            <p class="pane-hint rt-layers-hint">Each applied result is added above the base. Toggle visibility with the eye icon, merge a layer down, or delete it with ×. The saved GLB includes only visible layers.</p>
+          </div>
+
+          <div id="rt-saved" class="utx-message rt-saved"></div>
+          <div class="rt-action-dock">
+            <div id="rt-action-mask" class="btn-row rt-dock-row">
+              <button id="btn-rt-run" class="btn primary" type="button" disabled>Generate Variation</button>
+              <button id="btn-rt-cancel" class="btn" type="button" disabled>Cancel</button>
+            </div>
+            <div id="rt-action-result" class="btn-row rt-dock-row hidden">
+              <button id="btn-rt-apply" class="btn primary" type="button" disabled>Apply as Layer</button>
+              <button id="btn-rt-again" class="btn" type="button" disabled>Generate Another</button>
+            </div>
+            <div id="rt-action-save" class="btn-row rt-dock-row hidden">
+              <button id="btn-rt-undo" class="btn" type="button" disabled>Undo</button>
+              <button id="btn-rt-save" class="btn primary" type="button" disabled>Save New GLB</button>
+            </div>
+            <p class="rt-dock-hint">Saving creates a new GLB with the visible layers merged into the texture.</p>
+          </div>
+        </section>
+
+        <!-- Model information, display, and navigation -->
+        <section class="panel-pane hidden" id="pane-model" role="tabpanel" aria-labelledby="tab-model" data-pane="model">
+          <h2>Model</h2>
+          <div id="model-info"></div>
+          <div id="mesh-list"></div>
+
+          <h2 class="pane-subhead">Display</h2>
+
+          <label class="row"><input type="checkbox" id="chk-wheel" checked><span>Zoom with Mouse Wheel</span></label>
+          <label class="row"><input type="checkbox" id="chk-extras" checked><span>Right-drag to pan, middle-click to zoom</span></label>
+
+          <label class="field">
+            <span>Background</span>
+            <select id="sel-bg">
+              <option value="bg-dark">Dark</option>
+              <option value="bg-light">Light</option>
+              <option value="bg-gradient">Gradient</option>
+            </select>
+          </label>
+
+          <label class="field">
+            <span>Up Axis</span>
+            <select id="sel-up">
+              <option value="y">Y — glTF default</option>
+              <option value="z">Z — CAD export</option>
+            </select>
+          </label>
+
+          <label class="field">
+            <span>Tone Mapping</span>
+            <select id="sel-tone">
+              <option value="none">None (as in file)</option>
+              <option value="aces">ACES Filmic</option>
+            </select>
+          </label>
+
+          <label class="range">
+            <span>Environment Lighting <b id="val-env">1.00</b></span>
+            <input type="range" id="rng-env" min="0" max="2" step="0.05" value="1">
+          </label>
+
+          <label class="range" title="Auto-rotate speed applies when Auto-Rotate (A) is enabled">
+            <span>Auto-Rotate Speed <b id="val-auto">12 °/s</b></span>
+            <input type="range" id="rng-auto" min="1" max="60" step="1" value="12">
+          </label>
+
+          <label class="range">
+            <span>Rotation Sensitivity <b id="val-rot">1.0×</b></span>
+            <input type="range" id="rng-rot" min="0.2" max="3" step="0.1" value="1">
+          </label>
+
+          <label class="range">
+            <span>Field of View (FOV) <b id="val-fov">50°</b></span>
+            <input type="range" id="rng-fov" min="20" max="90" step="1" value="50">
+          </label>
+
+          <button id="btn-reset" class="btn wide" type="button">Reset View (R)</button>
+
+          <h2 class="pane-subhead">Navigation</h2>
+
+          <label class="field" title="Sort order for files switched with PgDn/PgUp in the current model folder">
+            <span>File Sort Order</span>
+            <select id="sel-sort">
+              <option value="name">Name: A to Z</option>
+              <option value="name-desc">Name: Z to A</option>
+              <option value="date-desc">Date: Newest First</option>
+              <option value="date">Date: Oldest First</option>
+            </select>
+          </label>
+
+          <ul class="keys">
+            <li><b>Alt</b> + LMB — rotate</li>
+            <li><b>Shift</b> + <b>Alt</b> + LMB — pan</li>
+            <li><b>Ctrl</b> + <b>Alt</b> + LMB — zoom</li>
+            <li>Mouse wheel — zoom</li>
+            <li><b>PgDn</b> / <b>PgUp</b> — next / previous model in the current folder</li>
+            <li>The view angle is preserved when switching models</li>
+            <li><b>Ctrl</b> + <b>Tab</b> / <b>Ctrl</b> + <b>Shift</b> + <b>Tab</b> — switch panel tabs</li>
+            <li><b>Tab</b> — show / hide panel</li>
+          </ul>
+        </section>
+      </div>
+
+      <footer id="app-version"></footer>
+    </aside>
+  </div>
+
+  <dialog id="settings-dialog" class="settings-dialog" aria-labelledby="settings-title">
+    <div class="settings-head">
+      <h2 id="settings-title">Settings</h2>
+      <button id="btn-settings-close" class="btn" type="button" aria-label="Close settings">×</button>
+    </div>
+    <section class="settings-section">
+      <h3>ComfyUI Runtime</h3>
+      <label class="field" for="comfy-dir">
+        <span>ComfyUI folder</span>
+        <input id="comfy-dir" type="text" readonly value="">
+      </label>
+      <button id="btn-comfy-dir" class="btn" type="button">Choose ComfyUI Folder…</button>
+      <p class="settings-hint">Choose the ComfyUI root containing <code>folder_paths.py</code>, <code>comfy</code>, and the required ComfyUI-GGUF custom node. Restart Asset Texturing Studio to apply the selected folder.</p>
+      <span id="comfy-dir-status" class="settings-status" role="status"></span>
+      <label class="field" for="python-path">
+        <span>Python interpreter</span>
+        <input id="python-path" type="text" readonly value="">
+      </label>
+      <button id="btn-python-path" class="btn" type="button">Choose python.exe…</button>
+      <p class="settings-hint">For ComfyUI Portable, choose <code>python_embeded\python.exe</code>. Python 3.12 is the tested baseline; Draco-compressed models require Python 3.12. Restart the app after changing the runtime.</p>
+      <span id="python-path-status" class="settings-status" role="status"></span>
+    </section>
+    <section class="settings-section">
+      <h3>Model Storage</h3>
+      <label class="field" for="models-dir">
+        <span>ComfyUI models folder</span>
+        <input id="models-dir" type="text" readonly value="">
+      </label>
+      <button id="btn-models-dir" class="btn" type="button">Choose ComfyUI Models Folder…</button>
+      <p class="settings-hint">Choose the ComfyUI <code>models</code> folder. UltraTex searches there and downloads missing weights into it only when the corresponding feature is used.</p>
+      <span id="models-dir-status" class="settings-status" role="status"></span>
+    </section>
+    <section class="settings-section">
+      <h3>Retouch Memory</h3>
+      <label class="field" for="sel-retouch-budget">
+        <span>Retouch layer budget</span>
+        <select id="sel-retouch-budget">
+          <option value="256">256 MiB</option>
+          <option value="512" selected>512 MiB</option>
+          <option value="768">768 MiB</option>
+          <option value="1024">1024 MiB</option>
+          <option value="1536">1536 MiB</option>
+          <option value="2048">2048 MiB</option>
+        </select>
+      </label>
+      <p class="settings-hint">Controls the maximum number of retouch layers (up to 8). At 8192×8192, one RGBA layer uses about 256 MiB; Base is not counted. A higher budget can use more GPU memory.</p>
+    </section>
+    <section class="settings-section">
+      <h3>Cache</h3>
+      <p class="settings-hint">Clear temporary previews, spill files, and cached prompt data. Source models, output files, and the engine log are kept.</p>
+      <button id="btn-clear-cache" class="btn" type="button">Clear Cache…</button>
+      <span id="cache-clear-status" class="settings-status" role="status"></span>
+    </section>
+  </dialog>
+
+  <div id="lightbox" class="lightbox hidden"><img id="lightbox-img" alt=""></div>
+  <div id="toast" class="toast hidden"></div>
+  <input type="file" id="file-input" accept=".glb,.gltf,.obj,.fbx" class="hidden-input" tabindex="-1">
+
+  <script type="module" src="dist/viewer.bundle.js"></script>
+</body>
+</html>
