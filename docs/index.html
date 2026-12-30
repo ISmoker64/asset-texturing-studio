@@ -47,6 +47,8 @@
     .panel { margin: 16px 0; }
     .panel ul, .panel ol { margin: 10px 0 0; padding-left: 22px; }
     .panel li + li { margin-top: 7px; }
+    .demo-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr)); gap: 14px; margin-top: 16px; }
+    .demo-grid video { display: block; width: 100%; height: auto; max-height: 70vh; margin: 12px 0; border-radius: 8px; background: #0b0d10; }
     .warning { border-left: 3px solid #e8b86a; }
     footer { border-top: 1px solid #303641; padding: 20px 0 38px; color: #979eaa; font-size: .9rem; }
     [hidden] { display: none !important; }
@@ -94,6 +96,49 @@
       <article class="card"><h3>Генерация текстур</h3><p>Создавайте текстурированный GLB с PBR-картами по модели и референсам.</p></article>
       <article class="card"><h3>Генерация референса</h3><p>Создавайте визуальный референс из модели для дальнейшего текстурирования.</p></article>
       <article class="card"><h3>Локальная ретушь</h3><p>Редактируйте атлас Base Color и сразу смотрите результат на модели.</p></article>
+    </section>
+
+    <section class="panel" lang="en" data-content="en">
+      <h2>Demo videos</h2>
+      <div class="demo-grid">
+        <article class="card">
+          <h3>Character retouch</h3>
+          <video controls playsinline preload="metadata" aria-label="Character model retouch demo">
+            <source src="./videos/character-retouch.mp4" type="video/mp4">
+            Your browser does not support embedded video.
+          </video>
+          <p>Mask a facial area and preview the retouch directly on the model.</p>
+        </article>
+        <article class="card">
+          <h3>Wooden crate retouch</h3>
+          <video controls playsinline preload="metadata" aria-label="Wooden crate retouch demo">
+            <source src="./videos/wooden-crate-retouch.mp4" type="video/mp4">
+            Your browser does not support embedded video.
+          </video>
+          <p>Paint selected areas and review the variation on a textured model.</p>
+        </article>
+      </div>
+    </section>
+    <section class="panel" lang="ru" data-content="ru" hidden>
+      <h2>Демонстрационные ролики</h2>
+      <div class="demo-grid">
+        <article class="card">
+          <h3>Ретушь персонажа</h3>
+          <video controls playsinline preload="metadata" aria-label="Демонстрация ретуши модели персонажа">
+            <source src="./videos/character-retouch.mp4" type="video/mp4">
+            Ваш браузер не поддерживает встроенное видео.
+          </video>
+          <p>Выделение области лица и просмотр ретуши прямо на модели.</p>
+        </article>
+        <article class="card">
+          <h3>Ретушь деревянного ящика</h3>
+          <video controls playsinline preload="metadata" aria-label="Демонстрация ретуши деревянного ящика">
+            <source src="./videos/wooden-crate-retouch.mp4" type="video/mp4">
+            Ваш браузер не поддерживает встроенное видео.
+          </video>
+          <p>Ретушь выбранных областей и просмотр результата на текстурированной модели.</p>
+        </article>
+      </div>
     </section>
 
     <section class="panel" lang="en" data-content="en">
