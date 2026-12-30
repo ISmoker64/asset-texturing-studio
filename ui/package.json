@@ -1,6 +1,6 @@
 {
   "name": "asset-texturing-studio",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "productName": "Asset Texturing Studio",
   "author": "ISmoker64",
   "description": "AI tools for 3D assets: texture generation, reference generation, and retouching.",
@@ -53,7 +53,9 @@
       "target": [
         {
           "target": "nsis-web",
-          "arch": ["x64"]
+          "arch": [
+            "x64"
+          ]
         }
       ]
     },

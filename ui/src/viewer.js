@@ -1650,7 +1650,16 @@ function nextRetouchId(prefix) {
 function loadUtxPrefs() {
   try {
     const raw = JSON.parse(localStorage.getItem(UTX_STORE_KEY) ?? '{}');
-    return raw && typeof raw === 'object' ? raw : {};
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {};
+    if (raw.promptFieldsCleared !== true) {
+      // Older builds stored prompts as startup defaults; clear them once, then persist new edits.
+      delete raw.prompt;
+      delete raw.refgenPrompt;
+      delete raw.retouchPrompt;
+      raw.promptFieldsCleared = true;
+      localStorage.setItem(UTX_STORE_KEY, JSON.stringify(raw));
+    }
+    return raw;
   } catch {
     return {};
   }
@@ -3828,6 +3837,13 @@ function wireUltraTex() {
   document.getElementById('lightbox').addEventListener('click', closeLightbox);
   document.addEventListener('keydown', (event) => {
     if (event.key === 'Escape') closeLightbox();
+  });
+
+  document.getElementById('utx-prompt').addEventListener('input', (event) => {
+    saveUtxPrefs({ prompt: (event.target.value || '').slice(0, 2000) });
+  });
+  document.getElementById('utx-refgen-prompt').addEventListener('input', (event) => {
+    saveUtxPrefs({ refgenPrompt: (event.target.value || '').slice(0, 2000) });
   });
 
   // Референс из модели.

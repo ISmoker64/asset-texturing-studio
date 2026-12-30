@@ -309,7 +309,7 @@
             <label class="row" title="Generate a separate Roughness/Metallic pass (6 views, MR LoRA). Disable for a faster Base Color-only GLB."><input type="checkbox" id="utx-mr" checked><span>Generate Metallic / Roughness</span></label>
             <label class="utx-prompt-field">
               <span>Prompt (optional)</span>
-              <input type="text" id="utx-prompt" placeholder="old rusty steel, dirt, scratches, grime…" autocomplete="off" spellcheck="false">
+              <input type="text" id="utx-prompt" autocomplete="off" spellcheck="false">
             </label>
             <button id="btn-outdir" class="btn wide" type="button">Output Folder…</button>
             <div id="utx-outdir" class="utx-value" title="">output</div>
@@ -374,7 +374,7 @@
           <div id="utx-refgen-caminfo" class="utx-refgen-caminfo">Depth camera: front</div>
           <label class="utx-prompt-field">
             <span>Image Prompt</span>
-            <textarea id="utx-refgen-prompt" rows="4" maxlength="2000" placeholder="3d render of magic cube on the white background" spellcheck="false"></textarea>
+            <textarea id="utx-refgen-prompt" rows="4" maxlength="2000" spellcheck="false"></textarea>
           </label>
           <div class="btn-row pane-sticky-actions">
             <button id="btn-refgen" class="btn primary" type="button">Generate Reference</button>
@@ -434,7 +434,7 @@
 
           <label class="utx-prompt-field">
             <span>Describe the change</span>
-            <textarea id="rt-prompt" rows="3" maxlength="1500" placeholder="e.g. very detailed leather with fine stitching and scratches" spellcheck="false"></textarea>
+            <textarea id="rt-prompt" rows="3" maxlength="1500" spellcheck="false"></textarea>
           </label>
 
           <details class="utx-params">
